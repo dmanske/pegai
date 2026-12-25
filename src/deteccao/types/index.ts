@@ -6,7 +6,7 @@ export type FonteCodigo = "url" | "links-do-post" | "link-do-player" | "url+vide
 
 /** O que o botão sabe sobre a sua mídia na hora do clique. */
 export type Referencia =
-  | { tipo: "post"; codigo: string; origem: Exclude<Origem, "story">; fonte: FonteCodigo }
+  | { tipo: "post"; codigo: string; origem: Exclude<Origem, "story" | "pin">; fonte: FonteCodigo }
   | { tipo: "story"; usuario: string; id: string | null; pista: PistaStory };
 
 export type TipoAlvo = "artigo" | "player" | "story";

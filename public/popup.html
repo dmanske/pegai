@@ -17,7 +17,7 @@
   li a:hover, li a:focus-visible { background: var(--fundo); outline: none; }
   .mini { width: 38px; height: 38px; border-radius: 6px; background: var(--linha) center/cover no-repeat; flex: none; }
   .txt { min-width: 0; }
-  .txt b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .txt b { display: block; overflow-wrap: anywhere; }
   .txt span { color: var(--cinza); font-size: 12px; }
   .vazio { padding: 6px 16px 14px; color: var(--cinza); }
   form { display: flex; gap: 8px; padding: 0 16px 6px; }
@@ -27,13 +27,15 @@
   .nota { padding: 0 16px 10px; color: var(--cinza); font-size: 11.5px; }
   .nota.ok { color: var(--ok); }
   footer { border-top: 1px solid var(--linha); padding: 10px 16px 12px; }
+  footer small { display: block; color: var(--cinza); }
+  #esquecer { display: block; margin: 8px 0; padding: 0; background: none; color: var(--azul); font: inherit; text-align: left; }
   footer a { color: var(--azul); text-decoration: none; cursor: pointer; }
 </style>
 </head>
 <body>
   <header>
     <img src="icones/icone-48.png" alt="">
-    <div><b>Pegaí</b><small>Clique no botão de baixar em qualquer post. Carrossel: o botão azul baixa todas as fotos.</small></div>
+    <div><b>Pegaí</b><small>Instagram e Pinterest: clique no botão de baixar. Carrossel: o botão azul baixa todas as fotos.</small></div>
   </header>
   <h2>Últimos downloads</h2>
   <ul id="lista"></ul>
@@ -43,8 +45,8 @@
     <input id="pasta" aria-label="Pasta dentro de Downloads" spellcheck="false" autocomplete="off">
     <button type="submit">Salvar</button>
   </form>
-  <p class="nota" id="nota-pasta">Os arquivos vão para Downloads/<b id="pasta-atual">Pegai Downloads</b>. Coleções ficam em Coleções/.</p>
-  <footer><a id="ajuda-salvar">O Chrome pergunta onde salvar cada arquivo? Desligar</a></footer>
+  <p class="nota" id="nota-pasta">Tudo cai na pasta <b>0 - Chegando</b>, dentro de <b>Instagram</b> ou <b>Pinterest</b>.</p>
+  <footer><a id="ajuda-salvar">O Chrome pergunta onde salvar cada arquivo? Desligar</a><button type="button" id="esquecer">Esquecer o que já baixei</button><small id="versao"></small></footer>
   <script src="popup.js"></script>
 </body>
 </html>

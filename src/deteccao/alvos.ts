@@ -115,13 +115,15 @@ function alvoStory(midia: HTMLElement, caixa: HTMLElement): Alvo {
       const pista = atual instanceof HTMLVideoElement
         ? { duracao: isFinite(atual.duration) ? Math.round(atual.duration * 10) / 10 : undefined, imagens: [atual.poster].filter(Boolean) }
         : { imagens: [(atual as HTMLImageElement).currentSrc || (atual as HTMLImageElement).src].filter(Boolean) };
-      return { tipo: "story", usuario: s.usuario, id: s.id, pista };
+      // 1º story aberto pela bolinha: a URL não tem o número; o React da mídia tem
+      const id = s.id ?? (await codigoPeloReact(atual, "story"));
+      return { tipo: "story", usuario: s.usuario, id, pista };
     },
   };
 }
 
 /** O elemento que envolve a mídia do mesmo tamanho (onde o botão fica no canto). */
-function caixaDaMidia(midia: HTMLElement): HTMLElement {
+export function caixaDaMidia(midia: HTMLElement): HTMLElement {
   const r = midia.getBoundingClientRect();
   let caixa = midia.parentElement ?? midia;
   for (let el = caixa.parentElement, i = 0; el && i < 4; el = el.parentElement, i++) {

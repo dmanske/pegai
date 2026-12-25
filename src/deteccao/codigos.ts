@@ -3,7 +3,7 @@ import type { Origem } from "../shared/types.ts";
 
 const RE_POST = /\/(p|reel|reels|tv)\/([A-Za-z0-9_-]{8,})/;
 
-export interface CodigoUrl { codigo: string; origem: Exclude<Origem, "story"> }
+export interface CodigoUrl { codigo: string; origem: Exclude<Origem, "story" | "pin"> }
 
 /** Código do post na URL da página (/p/X, /reel/X, /reels/X). */
 export function codigoDaUrl(): CodigoUrl | null {

@@ -2,6 +2,7 @@
 // e alimenta a lista do popup. Content script e popup usam direto.
 import { CHAVES, CONFIG } from "../shared/config.ts";
 import type { RegistroHistorico } from "../shared/types.ts";
+import { pastaGeral } from "../download/pastas.ts";
 
 type Mapa = Record<string, RegistroHistorico>;
 
@@ -40,9 +41,14 @@ export async function pastaBase(): Promise<string> {
   const p = String(r[CHAVES.pastaBase] ?? "").trim();
   // "Pegai" (padrão da 1.0.0) é a pasta da própria extensão descompactada: usa a nova.
   if (!p || p === CONFIG.pastaAntiga) return CONFIG.pastaBasePadrao;
-  return p;
+  return pastaGeral(p);
 }
 
 export async function mudarPastaBase(pasta: string): Promise<void> {
-  await chrome.storage.local.set({ [CHAVES.pastaBase]: pasta.trim() || CONFIG.pastaBasePadrao });
+  await chrome.storage.local.set({ [CHAVES.pastaBase]: pastaGeral(pasta) });
+}
+
+/** Zera o "já baixado" (botão do popup). Os arquivos ficam onde estão. */
+export async function esquecer(): Promise<void> {
+  await chrome.storage.local.remove(CHAVES.historico);
 }

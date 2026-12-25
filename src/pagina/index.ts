@@ -3,6 +3,8 @@
 // código sem ambiguidade subindo a árvore a partir dela — nada de procurar pelo meio da tela
 // (pegar o primeiro post de uma lista baixaria o post errado).
 
+import { idDoStoryNaArvore } from "./story.ts";
+
 type Qualquer = Record<string, unknown>;
 
 function fiberDe(el: Element): Qualquer | null {
@@ -50,9 +52,10 @@ window.addEventListener("ig-grabber:pedir", (ev) => {
   let id = "";
   let codigo: string | null = null;
   try {
-    id = JSON.parse(String((ev as CustomEvent).detail)).id;
+    const pedido = JSON.parse(String((ev as CustomEvent).detail)) as { id: string; tipo?: "post" | "story" };
+    id = pedido.id;
     const el = document.querySelector(`[data-ig-grabber-alvo="${CSS.escape(id)}"]`);
-    if (el) codigo = codigoDaMidia(el);
+    if (el) codigo = pedido.tipo === "story" ? idDoStoryNaArvore(fiberDe(el)) : codigoDaMidia(el);
   } catch { /* responde null */ }
   window.dispatchEvent(new CustomEvent("ig-grabber:resposta", { detail: JSON.stringify({ id, codigo }) }));
 });

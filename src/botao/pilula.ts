@@ -26,12 +26,19 @@ svg { width: 18px; height: 18px; }
   animation: giro .8s linear infinite; }
 @keyframes giro { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .giro { animation-duration: 2.4s; } }
+/* flutuante (Pinterest): preso no pé da janela, no centro, com o detalhe em cima do botão */
+:host([data-flutuante]) { position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); margin: 0; z-index: 2147483000; }
+:host([data-flutuante]) button { box-shadow: 0 2px 6px rgba(0,0,0,.25), 0 8px 24px rgba(0,0,0,.25); }
 .detalhe { position: absolute; left: 2px; top: calc(100% + 6px); width: max-content; max-width: 70vw; font: 400 12.5px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; color: #737373; }
+:host([data-flutuante]) .detalhe { left: 50%; top: auto; bottom: calc(100% + 6px); transform: translateX(-50%); max-width: min(520px, 90vw);
+  color: #fff; background: rgba(0,0,0,.82); padding: 6px 10px; border-radius: 8px; text-align: center; }
+:host([data-flutuante]) .detalhe:empty { display: none; }
 `;
 
-export function criarPilula(aoClicar: () => void): Pilula {
+export function criarPilula(aoClicar: () => void, opcoes: { flutuante?: boolean } = {}): Pilula {
   const host = document.createElement("div");
   host.setAttribute("data-ig-grabber-colecao", "");
+  if (opcoes.flutuante) host.setAttribute("data-flutuante", "");
   const raiz = host.attachShadow({ mode: "closed" });
   raiz.innerHTML = `<style>${ESTILO}</style><button type="button"></button><span class="detalhe" role="status"></span>`;
   const botao = raiz.querySelector("button")!;

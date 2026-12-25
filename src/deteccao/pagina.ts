@@ -2,7 +2,8 @@
 // É só reserva/conferência: a resposta só vale se for única.
 let seq = 0;
 
-export function codigoPeloReact(el: HTMLElement): Promise<string | null> {
+/** tipo "story": o NÚMERO do story desta mídia; "pin": o número do pin (quem responde é o script do Pinterest). */
+export function codigoPeloReact(el: HTMLElement, tipo: "post" | "story" | "pin" = "post"): Promise<string | null> {
   const id = `g${Date.now().toString(36)}${(seq++).toString(36)}`;
   el.setAttribute("data-ig-grabber-alvo", id);
   return new Promise((resolve) => {
@@ -18,7 +19,7 @@ export function codigoPeloReact(el: HTMLElement): Promise<string | null> {
       } catch { /* resposta de outro pedido */ }
     };
     window.addEventListener("ig-grabber:resposta", ouvir);
-    window.dispatchEvent(new CustomEvent("ig-grabber:pedir", { detail: JSON.stringify({ id }) }));
+    window.dispatchEvent(new CustomEvent("ig-grabber:pedir", { detail: JSON.stringify({ id, tipo }) }));
     setTimeout(() => fim(null), 1500);
   });
 }

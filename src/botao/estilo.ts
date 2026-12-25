@@ -37,4 +37,7 @@ button[data-estado="baixando"] { cursor: progress; }
   background: rgba(0,0,0,.82); padding: 6px 10px; border-radius: 8px;
   opacity: 0; transform: translate(4px, -50%); transition: opacity .15s ease, transform .15s ease; pointer-events: none; }
 .dica.mostra { opacity: 1; transform: translate(0, -50%); }
+/* botão na borda esquerda (Pinterest): a dica abre para a direita, por dentro da foto */
+:host([data-lado="esquerda"]) .dica { right: auto; left: 44px; max-width: var(--dica-max, 240px); transform: translate(-4px, -50%); }
+:host([data-lado="esquerda"]) .dica.mostra { transform: translate(0, -50%); }
 `;

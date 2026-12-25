@@ -77,7 +77,7 @@ function menorCapa(item: ItemIg): string | null {
 }
 
 /** Post ou reel pelo shortcode: API de mídia; reserva GraphQL. */
-export async function buscarPost(codigo: string, origem: Exclude<Origem, "story">): Promise<Post> {
+export async function buscarPost(codigo: string, origem: Exclude<Origem, "story" | "pin">): Promise<Post> {
   const url = `https://www.instagram.com/${origem === "reel" ? "reel" : "p"}/${codigo}/`;
   try {
     const j = (await pedirJson(`https://www.instagram.com/api/v1/media/${shortcodeParaId(codigo)}/info/`)) as { items?: ItemIg[] };
@@ -101,7 +101,7 @@ interface NoGraphql {
   owner?: { username?: string; profile_pic_url?: string };
 }
 
-async function buscarPostGraphql(codigo: string, origem: Exclude<Origem, "story">, url: string): Promise<Post> {
+async function buscarPostGraphql(codigo: string, origem: Exclude<Origem, "story" | "pin">, url: string): Promise<Post> {
   const corpo = new URLSearchParams({ doc_id: DOC_ID_POST, variables: JSON.stringify({ shortcode: codigo }) });
   const j = (await pedirJson("https://www.instagram.com/graphql/query/", {
     method: "POST", body: corpo, headers: { "Content-Type": "application/x-www-form-urlencoded" },
@@ -133,6 +133,9 @@ export async function buscarStory(usuario: string, idStory: string | null, pista
   if (idStory) {
     const j = (await pedirJson(`https://www.instagram.com/api/v1/media/${idStory}/info/`)) as { items?: ItemIg[] };
     const item = j.items?.[0];
+    // o número pode vir do React da mídia: confere que o story é da pessoa da URL
+    if (item?.user?.username && item.user.username.toLowerCase() !== usuario.toLowerCase())
+      throw new ErroIg(`Este story é de @${item.user.username}, não de @${usuario}. Tente de novo.`, 0);
     if (item) return paraPost(item, idStory, "story", urlStory(idStory));
   }
   // stories ativos do usuário: bandeja primeiro (raramente limita), depois o perfil
@@ -151,7 +154,11 @@ export async function buscarStory(usuario: string, idStory: string | null, pista
     if (!userId) throw new ErroIg("Não achei o perfil deste story", 404);
   }
   if (!itens.length) {
-    const j = (await pedirJson(`https://www.instagram.com/api/v1/feed/reels_media/?reel_ids=${userId}`)) as {
+    // esta API passou a responder 500; o normal agora é o número vir do React (alvos.ts)
+    const j = (await pedirJson(`https://www.instagram.com/api/v1/feed/reels_media/?reel_ids=${userId}`).catch((e) => {
+      if (e instanceof ErroIg && e.status === 429) throw e;
+      throw new ErroIg("Não consegui saber qual story é este. Passe para o próximo story e volte, e tente de novo.", 0);
+    })) as {
       reels_media?: { items?: ItemIg[]; user?: UsuarioIg }[]; reels?: Record<string, { items?: ItemIg[]; user?: UsuarioIg }>;
     };
     const reel = j.reels_media?.[0] ?? j.reels?.[userId];

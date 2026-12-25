@@ -10,9 +10,11 @@ mkdirSync("dist", { recursive: true });
 // cada entrada vira um arquivo IIFE independente
 const entradas = {
   conteudo: "src/deteccao/index.ts",   // content script (mundo isolado): acha as mídias e põe os botões
-  pagina: "src/pagina/index.ts",       // mundo da página: lê o React do Instagram (só conferência)
+  pagina: "src/pagina/index.ts",       // mundo da página: lê o React do Instagram (conferência e número do story)
   fundo: "src/download/index.ts",      // service worker: chrome.downloads e histórico
   popup: "src/popup/index.ts",         // tela do ícone da extensão
+  pinterest: "src/pinterest/index.ts", // content script do Pinterest
+  "pinterest-pagina": "src/pinterest/pagina.ts", // mundo da página do Pinterest: número do pin pelo React
 };
 
 const opcoes = {

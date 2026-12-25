@@ -1,8 +1,9 @@
 // "Baixar coleção": na página de uma coleção salva, um botão baixa TODOS os posts dela para
-// Downloads/Pegai Downloads/Coleções/<nome da coleção>/<perfil>/, com o mesmo nome de arquivo dos avulsos.
+// a caixa de entrada do Instagram, no mesmo formato de pasta dos posts avulsos; o nome dela vai no info.json.
 import { criarPilula, type Pilula } from "../botao/pilula.ts";
-import { arquivosExistem, baixarPost, pastaDaColecao } from "../download/cliente.ts";
-import { jaBaixado } from "../historico/index.ts";
+import { baixarPost } from "../download/cliente.ts";
+import { chegando } from "../download/pastas.ts";
+import { jaBaixado, pastaBase } from "../historico/index.ts";
 import { buscarPost, ErroIg } from "../midia/api.ts";
 import { CONFIG } from "../shared/config.ts";
 import { extensaoRecarregada, MSG_EXTENSAO_RECARREGADA } from "../shared/erros.ts";
@@ -36,9 +37,8 @@ async function baixarColecao(id: string, nome: string, p: Pilula): Promise<Resum
   for (const [i, post] of posts.entries()) {
     if (pedirParada) { r.parado = true; break; }
     p.mudar("ocupado", `Baixando ${i + 1} de ${posts.length}…`, `@${post.autor} · clique de novo para parar.`);
-    // já está NESTA coleção E os arquivos continuam no disco: pula (se a pessoa apagou, baixa de novo)
-    const reg = await jaBaixado(post.codigo);
-    if (reg?.colecao === nome && (await arquivosExistem(reg))) { r.pulados++; continue; }
+    // já baixado antes: pula, mesmo que os arquivos tenham sido movidos. Para baixar de novo: "Esquecer", no popup
+    if (await jaBaixado(post.codigo)) { r.pulados++; continue; }
     try {
       await baixarPost(post, { colecao: nome, rebuscar: () => buscarPost(post.codigo, post.origem === "reel" ? "reel" : "post") });
       r.baixados++;
@@ -61,7 +61,7 @@ async function aoClicar() {
   try {
     const r = await baixarColecao(pag.id, nome, p);
     const partes = [
-      `em Downloads/${await pastaDaColecao(nome)}`,
+      `em Downloads/${chegando(await pastaBase(), "instagram")}`,
       r.pulados ? `${r.pulados} já ${r.pulados > 1 ? "estavam" : "estava"}` : "",
       r.falhas.length ? `${r.falhas.length} com erro (${r.falhas.map((f) => f.codigo).join(", ")})` : "",
     ].filter(Boolean).join(" · ");
@@ -89,8 +89,10 @@ export function verificarColecao(): void {
   if (!titulo?.parentElement) return; // página ainda carregando
   if (rodando && montada) { titulo.parentElement.insertBefore(montada.pilula.host, titulo.nextSibling); return; }
   const pilula = criarPilula(aoClicar);
-  void pastaDaColecao(nomeDaColecao(pag.slug)).then((p) => pilula.mudar("normal", "Baixar coleção", `Salva tudo em Downloads/${p}`));
   pilula.mudar("normal", "Baixar coleção");
+  void pastaBase().then((geral) => {
+    if (!rodando) pilula.mudar("normal", "Baixar coleção", `Salva tudo em Downloads/${chegando(geral, "instagram")}`);
+  });
   titulo.parentElement.insertBefore(pilula.host, titulo.nextSibling);
   montada = { id: pag.id, pilula };
 }

@@ -1,6 +1,9 @@
 // Service worker: baixa UM arquivo por pedido e só responde quando o Chrome termina
 // (downloads.onChanged → complete) ou falha.
 import type { MotivoFalha, PedidoFundo, RespostaFundo } from "../shared/types.ts";
+import { caiuNoLugarCerto } from "./caminho.ts";
+import { caminhoPadrao } from "./nome.ts";
+import { recarregarSeMudou } from "../shared/atualizar.ts";
 
 /** Erros do chrome.downloads → o que o content script deve fazer. */
 function motivoDe(erro: string): MotivoFalha {
@@ -38,32 +41,28 @@ function esperarFim(id: number): Promise<RespostaFundo> {
 async function baixar(url: string, caminho: string): Promise<RespostaFundo> {
   try {
     // overwrite: baixar de novo o mesmo post não cria "(1)"
-    const id = await chrome.downloads.download({ url, filename: caminho, saveAs: false, conflictAction: "overwrite" });
-    return await esperarFim(id);
+    let id: number;
+    try { id = await chrome.downloads.download({ url, filename: caminho, saveAs: false, conflictAction: "overwrite" }); }
+    catch (e) {
+      // o Chrome recusou o NOME (caractere que ele não aceita): salva com o nome padrão, só letras simples,
+      // em vez de não baixar
+      if (!/invalid filename/i.test(e instanceof Error ? e.message : String(e)) || caminhoPadrao(caminho) === caminho) throw e;
+      caminho = caminhoPadrao(caminho);
+      id = await chrome.downloads.download({ url, filename: caminho, saveAs: false, conflictAction: "overwrite" });
+    }
+    const r = await esperarFim(id);
+    // Chrome de automação salva em outra pasta e diz "complete": não é "Salvo"
+    if (r.ok && !caiuNoLugarCerto(r.arquivo, caminho)) return { ok: false, motivo: "desviado", erro: r.arquivo };
+    return r;
   } catch (e) {
     return { ok: false, motivo: "outro", erro: e instanceof Error ? e.message : String(e) };
   }
 }
 
-const escapar = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-
-/**
- * Alguma mídia do post ("… [<código>].mp4" ou "… [<código>] 01.jpg") ainda está no disco, nesta
- * pasta? O Chrome não vigia arquivos apagados: um search() DISPARA a conferência e o resultado vem
- * atualizado num 2º search(). Sem registro no histórico do Chrome (a pessoa limpou a lista) = não
- * existe → baixa de novo.
- */
-async function existe(pasta: string, codigo: string): Promise<boolean> {
-  const sep = "[\\\\/]";
-  const consulta = { filenameRegex: `(^|${sep})${escapar(pasta).replace(/\//g, sep)}${sep}[^\\\\/]*\\[${escapar(codigo)}\\]( \\d{2})?\\.(mp4|jpg)$` };
-  await chrome.downloads.search(consulta);
-  await new Promise((r) => setTimeout(r, 400));
-  return (await chrome.downloads.search(consulta)).some((d) => d.state === "complete" && d.exists);
-}
-
 chrome.runtime.onMessage.addListener((pedido: PedidoFundo, _remetente, responder) => {
-  if (pedido?.tipo === "existe") {
-    existe(pedido.pasta, pedido.codigo).then((sim) => responder({ existe: sim }), () => responder({ existe: false }));
+  if (pedido?.tipo === "url-existe") {
+    // só o cabeçalho: não baixa o vídeo para conferir
+    fetch(pedido.url, { method: "HEAD" }).then((r) => responder({ existe: r.ok }), () => responder({ existe: false }));
     return true;
   }
   if (pedido?.tipo === "baixar-arquivo") {
@@ -71,9 +70,12 @@ chrome.runtime.onMessage.addListener((pedido: PedidoFundo, _remetente, responder
     return true; // resposta assíncrona
   }
   if (pedido?.tipo === "baixar-texto") {
+    // data: porque o service worker não tem URL.createObjectURL
     const url = `data:${pedido.mime};charset=utf-8,` + encodeURIComponent(pedido.texto);
     baixar(url, pedido.caminho).then(responder);
     return true;
   }
   return false;
 });
+
+chrome.runtime.onStartup.addListener(() => void recarregarSeMudou());

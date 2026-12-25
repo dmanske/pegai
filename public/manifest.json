@@ -1,16 +1,14 @@
 {
   "manifest_version": 3,
   "name": "Pegaí",
-  "version": "1.0.3",
-  "description": "Baixa post, reel, story, carrossel e coleções salvas do Instagram com um botão em cada mídia.",
+  "version": "2.0.0",
+  "description": "Baixa do Instagram (post, reel, story, carrossel, coleção salva) e do Pinterest (pins) com um botão em cada mídia.",
   "permissions": [
     "downloads",
     "storage"
   ],
   "host_permissions": [
-    "https://*.instagram.com/*",
-    "https://*.cdninstagram.com/*",
-    "https://*.fbcdn.net/*"
+    "https://*.pinimg.com/*"
   ],
   "background": {
     "service_worker": "fundo.js"
@@ -32,6 +30,25 @@
       ],
       "js": [
         "conteudo.js"
+      ],
+      "run_at": "document_idle"
+    },
+    {
+      "matches": [
+        "https://*.pinterest.com/*"
+      ],
+      "js": [
+        "pinterest-pagina.js"
+      ],
+      "world": "MAIN",
+      "run_at": "document_idle"
+    },
+    {
+      "matches": [
+        "https://*.pinterest.com/*"
+      ],
+      "js": [
+        "pinterest.js"
       ],
       "run_at": "document_idle"
     }

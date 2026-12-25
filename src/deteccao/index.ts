@@ -1,8 +1,10 @@
 // Content script (mundo isolado): observa a página, põe um botão em cada mídia e cuida do
 // clique — buscar o post DESTA mídia, escolher o slide, baixar e mostrar o resultado.
 import { criarBotao, type Botao } from "../botao/index.ts";
+import { prenderNaMidia } from "../botao/prender.ts";
 import { verificarColecao } from "../colecao/index.ts";
-import { arquivosExistem, baixarPost, ErroDownload, pastaDoPost } from "../download/cliente.ts";
+import { textoSalvo } from "../download/caminho.ts";
+import { baixarPost, ErroDownload } from "../download/cliente.ts";
 import { aoMudar, jaBaixado } from "../historico/index.ts";
 import { buscarPost, buscarStory, ErroIg } from "../midia/api.ts";
 import { extensaoRecarregada, MSG_EXTENSAO_RECARREGADA } from "../shared/erros.ts";
@@ -19,9 +21,7 @@ const dataCurta = (iso: string) => new Date(iso).toLocaleDateString("pt-BR", { d
 async function atualizarJaBaixado(m: Montado) {
   const codigo = m.alvo.codigoRapido();
   const reg = codigo ? await jaBaixado(codigo) : null;
-  // só marca se os arquivos ainda estão no disco (a pessoa pode ter apagado)
-  const existe = reg ? await arquivosExistem(reg) : false;
-  m.botao.marcarJaBaixado(reg && existe ? `Já baixado em ${dataCurta(reg.baixadoEm)} — clique para baixar de novo` : null);
+  m.botao.marcarJaBaixado(reg ? `Já baixado em ${dataCurta(reg.baixadoEm)} — clique para baixar de novo` : null);
 }
 
 function buscar(ref: Referencia): Promise<Post> {
@@ -57,13 +57,12 @@ async function aoClicar(m: Montado, todos: boolean) {
       if (i === null) aviso = " (não deu para saber o slide da tela: baixei todos)";
       else indices = [i];
     }
-    const n = await baixarPost(post, {
+    const salvo = await baixarPost(post, {
       indices,
       rebuscar: () => buscar(ref),
       aoProgredir: ({ feitos, total }) => botao.mudar("baixando", total > 1 ? `Baixando ${Math.min(feitos + 1, total)} de ${total}…` : "Baixando…"),
     });
-    const pasta = await pastaDoPost(post.autor);
-    botao.mudar("pronto", `Salvo: ${n} arquivo${n > 1 ? "s" : ""} em Downloads/${pasta}${aviso}`);
+    botao.mudar("pronto", textoSalvo(salvo.total, salvo.arquivo, salvo.pasta) + aviso);
     await atualizarJaBaixado(m);
   } catch (e) {
     console.warn("[Pegaí]", e);
@@ -83,51 +82,10 @@ function montar(alvo: Alvo) {
   host.setAttribute("data-ig-grabber-botao", numero);
   alvo.caixa.setAttribute("data-ig-grabber-n", numero);
 
-  // o botão fica no canto superior direito DA MÍDIA, medido em relação a quem o posiciona de
-  // fato (offsetParent) — assim não precisamos mudar o "position" de nada do Instagram
-  const posicionar = () => {
-    const midia = alvo.midia()?.getBoundingClientRect();
-    const ref = (host.offsetParent as HTMLElement | null)?.getBoundingClientRect();
-    if (!midia || !ref) return;
-    host.style.right = "auto";
-    host.style.top = `${midia.top - ref.top + 10}px`;
-    host.style.left = `${midia.right - ref.left - 36 - 10}px`;
-  };
-
-  // No post aberto (modal) e no player do Reels o Instagram põe camadas por cima da mídia. Se o botão
-  // não for o elemento do topo no seu ponto, ele sobe para o ancestral que contém a camada e
-  // entra DEPOIS dela (mesmo z-index alto, ordem posterior = por cima).
-  const garantirNoTopo = () => {
-    for (let tentativa = 0; tentativa < 6; tentativa++) {
-      const b = host.getBoundingClientRect();
-      if (!b.width) return;
-      const el = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2);
-      if (!el || el === host) return;
-      let comum: Element | null = el;
-      while (comum && !comum.contains(host)) comum = comum.parentElement;
-      if (!comum || comum === host.parentElement) return; // camada irmã: não há onde subir
-      comum.appendChild(host);
-      posicionar();
-    }
-  };
-
-  const preparar = () => { posicionar(); garantirNoTopo(); m.atualizarTodos(); };
-  alvo.escopo.addEventListener("mouseenter", () => { preparar(); m.botao.mostrar(true); });
-  alvo.escopo.addEventListener("mouseleave", () => m.botao.mostrar(false));
-  alvo.caixa.appendChild(host);
-  posicionar();
-  requestAnimationFrame(preparar);
-  // ao entrar na tela (rolar o feed, próximo reel), já deixa o botão no lugar e por cima
-  new IntersectionObserver((ents) => {
-    if (ents.some((e) => e.isIntersecting)) requestAnimationFrame(preparar);
-  }, { threshold: 0.5 }).observe(alvo.caixa);
-  // o botão fica SEMPRE à vista: acompanha a mídia quando ela carrega ou a janela muda de tamanho
-  let pendente = false;
-  new ResizeObserver(() => {
-    if (pendente) return;
-    pendente = true;
-    requestAnimationFrame(() => { pendente = false; preparar(); });
-  }).observe(alvo.caixa);
+  prenderNaMidia({
+    host, caixa: alvo.caixa, escopo: alvo.escopo, midia: alvo.midia,
+    aoPreparar: () => m.atualizarTodos(), mostrar: (sim) => m.botao.mostrar(sim),
+  });
   montados.add(m);
   void atualizarJaBaixado(m);
 }

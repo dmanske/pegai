@@ -1,12 +1,13 @@
 {
   "name": "pegai",
-  "version": "1.0.3",
+  "version": "2.0.0",
   "private": true,
-  "description": "Extensão do Chrome que baixa posts do Instagram (post, reel, story, carrossel e coleções salvas).",
+  "description": "Extensão do Chrome que baixa do Instagram (post, reel, story, carrossel e coleções salvas) e do Pinterest (pins).",
   "type": "module",
   "scripts": {
     "build": "node scripts/build.mjs",
     "typecheck": "tsc --noEmit",
+    "test": "node --test \"src/**/*.test.ts\"",
     "pacote": "node scripts/build.mjs && node scripts/pacote.mjs"
   },
   "devDependencies": {
